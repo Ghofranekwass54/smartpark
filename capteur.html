@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capteurs (simulation)</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:420px;margin:20px auto;padding:0 16px}
+select,button{padding:14px;font-size:16px;margin:4px;border:0;border-radius:10px}
+select{width:100%;border:1px solid #ccc}
+.b{width:30%;color:#fff}
+.libre{background:#1fa971}
+.occupee{background:#dc2626}
+.reservee{background:#d97706;animation:cl 1s infinite}
+@keyframes cl{50%{opacity:.45}}
+.reset{width:100%;background:#eee;color:#111;margin-top:14px}
+</style>
+</head>
+<body>
+  <h2>Simulateur de capteurs et voyants</h2>
+  <div id="etat">Connexion…</div>
+  <select id="parking" onchange="dessiner()">
+    <option value="0">Parking Centre-Ville</option>
+    <option value="1">Parking Gare</option>
+    <option value="2">Parking du Port</option>
+  </select>
+  <div id="boutons"></div>
+  <button class="reset" onclick="toutLibre()">Tout remettre à libre</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+<script>
+var PREFIXE = "smartpark-ghofrane-2026";   // le même que dans script.js
+var etat = {};                             // "parking/place" -> "0" ou "1" (capteur)
+var voyant = {};                           // "parking/place" -> "2" si réservée (LED clignote)
+var client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+
+client.on("connect", function () {
+  document.getElementById("etat").textContent = "Connecté au broker MQTT";
+  client.subscribe(PREFIXE + "/#");        // capteurs + réservations (même état que l'application)
+});
+client.on("close", function () { document.getElementById("etat").textContent = "Déconnecté"; });
+
+client.on("message", function (topic, message) {
+  var m = topic.split("/");
+  var v = message.toString();
+  if (m[1] === "res") voyant[m[2] + "/" + m[3]] = v;   // PREFIXE/res/parking/place
+  else etat[m[1] + "/" + m[2]] = v;                    // PREFIXE/parking/place
+  dessiner();
+});
+
+function dessiner() {
+  var i = document.getElementById("parking").value, h = "";
+  for (var j = 0; j < 6; j++) {
+    var cle = i + "/" + j;
+    var classe, texte;
+    if (voyant[cle] === "2") { classe = "reservee"; texte = "LED clignote"; }
+    else if (etat[cle] === "1") { classe = "occupee"; texte = "occupée"; }
+    else { classe = "libre"; texte = "libre"; }
+    h += '<button class="b ' + classe + '" onclick="basculer(' + j + ')">Place ' + (j + 1) + '<br>' + texte + '</button>';
+  }
+  document.getElementById("boutons").innerHTML = h;
+}
+
+function basculer(j) {
+  var i = document.getElementById("parking").value, cle = i + "/" + j;
+  var nouveau = etat[cle] === "1" ? "0" : "1";
+  client.publish(PREFIXE + "/" + cle, nouveau, { retain: true });   // message du capteur
+}
+
+// Remet tous les parkings à "libre" (efface les anciens tests)
+function toutLibre() {
+  for (var i = 0; i < 3; i++) for (var j = 0; j < 6; j++) {
+    client.publish(PREFIXE + "/" + i + "/" + j, "0", { retain: true });
+    client.publish(PREFIXE + "/res/" + i + "/" + j, "0", { retain: true });
+  }
+}
+dessiner();
+</script>
+</body>
+</html>

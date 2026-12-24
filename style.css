@@ -1,0 +1,79 @@
+/* SmartPark : bleu nuit + jaune (couleurs d'une vraie appli de parking) */
+:root{--fond:#f4f6fa;--carte:#fff;--texte:#14213d;--gris:#5b6578;--ligne:#cdd4df;--bleu:#0f2a5c;--vert:#17803d;--rouge:#c62828;--orange:#d98200;--jaune:#ffb400}
+*{box-sizing:border-box}
+body{margin:0;font:500 16px/1.4 Barlow,"Segoe UI",Arial,sans-serif;background:var(--fond);color:var(--texte);min-height:100vh}
+h1{margin:0 0 4px;font:700 30px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.t{text-align:left}
+.ecran{max-width:460px;margin:0 auto;padding:18px 16px 90px}
+.cache{display:none}
+
+/* Bandeau et connexion */
+header{background:var(--bleu);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;font:700 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}
+header.cache{display:none}
+header .p{width:32px;height:32px;background:var(--jaune);color:var(--bleu);display:grid;place-items:center;border-radius:4px;font-size:24px;letter-spacing:0}
+.logo{width:64px;height:64px;background:var(--bleu);color:var(--jaune);border-radius:6px;font:700 46px "Barlow Condensed",sans-serif;display:grid;place-items:center;margin:40px 0 14px}
+.slogan{color:var(--gris);margin-bottom:22px}
+input{width:100%;padding:12px;border:1px solid var(--ligne);border-radius:4px;background:#fff;color:var(--texte);font:500 16px Barlow,sans-serif}
+input:focus{outline:2px solid var(--bleu);border-color:var(--bleu)}
+.erreur{color:var(--rouge);margin-top:8px;min-height:20px;font-size:14px}
+
+/* Boutons */
+button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:4px;background:var(--jaune);color:var(--bleu);font:700 16px Barlow,sans-serif;cursor:pointer}
+button:disabled{background:#c0c7d2;cursor:not-allowed}
+.retour,.petit{width:auto;background:transparent;color:var(--bleu);border:1px solid var(--bleu);padding:7px 14px;margin:0 0 12px}
+.petit{padding:5px 12px;font-size:14px;margin-bottom:10px}
+.annuler{background:#fff;color:var(--rouge);border:1px solid var(--rouge)}
+.demo{background:#fff;color:var(--texte);border:1px dashed var(--gris)}
+
+/* Cartes */
+.parking,.bloc{background:var(--carte);border:1px solid var(--ligne);border-radius:4px;padding:14px;margin-bottom:10px}
+.parking{display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-left:6px solid var(--jaune)}
+.nom{font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.01em}
+.info,.sous-titre,.gps{color:var(--gris);font-size:14px;margin-top:2px}
+.gps{margin-bottom:8px}
+.libres{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--vert);text-align:center}
+.libres.zero{color:var(--rouge)}
+.libres small{display:block;font:500 12px Barlow,sans-serif;color:var(--gris)}
+.ligne{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.prix{font:700 30px "Barlow Condensed",sans-serif}
+.live{color:var(--vert);font-size:13px;margin-top:8px}
+.avis{background:#fff4e0;border-left:4px solid var(--orange);padding:8px 10px;margin-bottom:12px;font-size:14px}
+.ok{color:var(--vert);font-weight:600;margin:10px 0}
+.bandeau{background:var(--bleu);color:#fff;border-radius:4px;padding:12px 14px;margin-bottom:12px;cursor:pointer;display:flex;justify-content:space-between;font-weight:600}
+
+/* Détail du parking */
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.chip{background:var(--carte);border:1px solid var(--ligne);border-radius:4px;padding:10px 6px;text-align:center}
+.chip b{display:block;font:700 24px "Barlow Condensed",sans-serif}
+.chip span{font-size:12px;color:var(--gris)}
+.entree{text-align:center;color:var(--gris);font-size:13px;margin-bottom:4px}
+
+/* Plan : asphalte et lignes blanches peintes */
+.places{display:grid;grid-template-columns:repeat(3,1fr);background:#2f3b52;padding:10px;border-radius:4px}
+.place{margin:0;padding:22px 0;border-radius:0;background:transparent;color:#fff;border:0;border-left:3px solid #ffc928;border-bottom:3px solid #ffc928;font:700 26px "Barlow Condensed",sans-serif}
+.place:nth-child(-n+3){border-top:3px solid #ffc928}
+.place:nth-child(3n){border-right:3px solid #ffc928}
+.place small{display:block;font:500 12px Barlow,sans-serif;color:rgba(255,255,255,.9)}
+.place.libre{background:rgba(23,128,61,.7)}
+.place.proche{background:#17803d;outline:3px solid var(--jaune);outline-offset:-6px}
+.place.occupee{background:rgba(198,40,40,.7);cursor:not-allowed}
+.place.reservee{background:rgba(217,130,0,.85);animation:clignote 1s infinite;cursor:not-allowed}
+.place.choisie{background:var(--jaune);color:var(--bleu)}
+.place.choisie small{color:var(--bleu)}
+.guide{background:#e3f1e8;border-left:4px solid var(--vert);padding:8px 10px;margin:10px 0 12px;font-size:14px}
+.champ{display:block;font-size:14px;color:var(--gris);margin-bottom:10px}
+.champ input{margin-top:4px;color:var(--texte)}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Réservation : QR et voyant */
+.qr{display:grid;place-items:center;background:#fff;padding:12px;border:1px solid var(--ligne);width:fit-content;margin:14px auto}
+.voyant{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-2px}
+.voyant.orange{background:var(--orange);animation:clignote 1s infinite}
+.voyant.rouge{background:var(--rouge)}
+@keyframes clignote{50%{opacity:.25}}
+
+/* Barre du bas */
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--ligne);display:flex;justify-content:center}
+nav.cache{display:none}
+nav button{margin:0;width:auto;flex:1;max-width:154px;padding:14px 4px 11px;background:transparent;color:var(--gris);border-radius:0;border-bottom:3px solid transparent;font-size:15px}
+nav button.actif{color:var(--bleu);border-bottom-color:var(--jaune)}

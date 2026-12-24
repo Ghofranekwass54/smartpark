@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartPark</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Bandeau (visible après la connexion) -->
+  <header id="entete" class="cache"><span class="p">P</span>SmartPark</header>
+
+  <!-- Écran de connexion -->
+  <div id="login" class="ecran">
+    <div class="logo">P</div>
+    <h1>SmartPark</h1>
+    <div class="slogan">Trouve ta place, sans tourner en rond</div>
+    <input type="password" id="mdp" placeholder="Mot de passe"
+           onkeydown="if(event.key==='Enter')connecter()">
+    <div class="erreur" id="erreur"></div>
+    <button onclick="connecter()">Se connecter</button>
+  </div>
+
+  <!-- L'application (remplie par script.js) -->
+  <div id="app" class="ecran cache"></div>
+  <nav id="nav" class="cache"></nav>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
