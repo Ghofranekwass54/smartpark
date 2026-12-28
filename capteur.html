@@ -3,78 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Capteurs (simulation)</title>
+<title>Simulateur de capteurs</title>
 <style>
-body{font-family:Arial,sans-serif;max-width:420px;margin:20px auto;padding:0 16px}
-select,button{padding:14px;font-size:16px;margin:4px;border:0;border-radius:10px}
-select{width:100%;border:1px solid #ccc}
-.b{width:30%;color:#fff}
-.libre{background:#1fa971}
-.occupee{background:#dc2626}
-.reservee{background:#d97706;animation:cl 1s infinite}
-@keyframes cl{50%{opacity:.45}}
-.reset{width:100%;background:#eee;color:#111;margin-top:14px}
+body{font:15px/1.5 system-ui,Arial,sans-serif;color:#222;background:#fff;max-width:520px;margin:24px auto;padding:0 16px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:15px;margin:22px 0 6px}
+#etat{color:#666;font-size:13px;margin-bottom:14px}
+.note{color:#666;font-size:13px;margin:8px 0}
+select,input{padding:7px;border:1px solid #999;border-radius:3px;background:#fff;font:inherit}
+select{width:100%;margin-bottom:12px}
+input[type=number]{width:70px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;font-size:13px;color:#666;border-bottom:2px solid #222;padding:6px 4px}
+td{padding:7px 4px;border-bottom:1px solid #ddd}
+button{font:inherit;padding:5px 12px;border:1px solid #888;border-radius:3px;background:#fff;color:#222;cursor:pointer}
+button:hover{background:#f0f0f0}
+.point{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.libre{background:#4d8f5a}
+.occupee{background:#b5473a}
+.reservee{background:#c28a2c;animation:cl 1s infinite}
+@keyframes cl{50%{opacity:.25}}
+#journal{font:12px/1.6 Consolas,monospace;color:#444;border:1px solid #ddd;padding:8px;height:150px;overflow:auto}
 </style>
 </head>
 <body>
-  <h2>Simulateur de capteurs et voyants</h2>
+  <h1>Simulateur de capteurs</h1>
   <div id="etat">Connexion…</div>
-  <select id="parking" onchange="dessiner()">
+  <select id="parking" onchange="construire()">
     <option value="0">Parking Centre-Ville</option>
     <option value="1">Parking Gare</option>
     <option value="2">Parking du Port</option>
   </select>
-  <div id="boutons"></div>
-  <button class="reset" onclick="toutLibre()">Tout remettre à libre</button>
+  <div class="note">Comme le HC-SR04 : distance inférieure à 30 cm = place occupée.</div>
+  <table>
+    <thead><tr><th>Place</th><th>Distance</th><th>État</th><th></th></tr></thead>
+    <tbody id="lignes"></tbody>
+  </table>
+  <button style="margin-top:14px" onclick="toutLibre()">Tout remettre à libre</button>
+
+  <h2>Journal des messages MQTT</h2>
+  <div id="journal"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
 <script>
 var PREFIXE = "smartpark-ghofrane-2026";   // le même que dans script.js
+var SEUIL = 30;                            // cm : en dessous, la place est occupée
 var etat = {};                             // "parking/place" -> "0" ou "1" (capteur)
-var voyant = {};                           // "parking/place" -> "2" si réservée (LED clignote)
+var voyant = {};                           // "parking/place" -> "2" si réservée
 var client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
 
 client.on("connect", function () {
   document.getElementById("etat").textContent = "Connecté au broker MQTT";
-  client.subscribe(PREFIXE + "/#");        // capteurs + réservations (même état que l'application)
+  client.subscribe(PREFIXE + "/#");
 });
 client.on("close", function () { document.getElementById("etat").textContent = "Déconnecté"; });
 
-client.on("message", function (topic, message) {
+client.on("message", function (topic, message, paquet) {
   var m = topic.split("/");
   var v = message.toString();
-  if (m[1] === "res") voyant[m[2] + "/" + m[3]] = v;   // PREFIXE/res/parking/place
-  else etat[m[1] + "/" + m[2]] = v;                    // PREFIXE/parking/place
-  dessiner();
+  if (m[1] === "res") voyant[m[2] + "/" + m[3]] = v;
+  else etat[m[1] + "/" + m[2]] = v;
+  if (!paquet.retain) noter(topic, v);        // on ne note que les messages en direct
+  majEtats();
 });
 
-function dessiner() {
-  var i = document.getElementById("parking").value, h = "";
+// Nombre entier au hasard entre a et b
+function alea(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+
+// Tableau : construit une fois (pour ne pas perdre ce qu'on tape dans les champs)
+function construire() {
+  var h = "";
   for (var j = 0; j < 6; j++) {
-    var cle = i + "/" + j;
-    var classe, texte;
-    if (voyant[cle] === "2") { classe = "reservee"; texte = "LED clignote"; }
-    else if (etat[cle] === "1") { classe = "occupee"; texte = "occupée"; }
-    else { classe = "libre"; texte = "libre"; }
-    h += '<button class="b ' + classe + '" onclick="basculer(' + j + ')">Place ' + (j + 1) + '<br>' + texte + '</button>';
+    h += '<tr><td>Place ' + (j + 1) + '</td>' +
+         '<td><input type="number" id="d' + j + '" value="' + alea(80, 250) + '" min="2" max="400"> cm</td>' +
+         '<td id="e' + j + '"></td>' +
+         '<td style="text-align:right"><button onclick="envoyer(' + j + ')">Envoyer</button></td></tr>';
   }
-  document.getElementById("boutons").innerHTML = h;
+  document.getElementById("lignes").innerHTML = h;
+  majEtats();
 }
 
-function basculer(j) {
-  var i = document.getElementById("parking").value, cle = i + "/" + j;
-  var nouveau = etat[cle] === "1" ? "0" : "1";
-  client.publish(PREFIXE + "/" + cle, nouveau, { retain: true });   // message du capteur
+function majEtats() {
+  var i = document.getElementById("parking").value;
+  for (var j = 0; j < 6; j++) {
+    var cle = i + "/" + j, classe, texte;
+    if (voyant[cle] === "2") { classe = "reservee"; texte = "Réservée (LED clignote)"; }
+    else if (etat[cle] === "1") { classe = "occupee"; texte = "Occupée"; }
+    else { classe = "libre"; texte = "Libre"; }
+    document.getElementById("e" + j).innerHTML = '<span class="point ' + classe + '"></span>' + texte;
+
+    // La distance suit l'état (sauf si on est en train de la modifier)
+    var champ = document.getElementById("d" + j);
+    if (document.activeElement !== champ) {
+      var d = Number(champ.value);
+      if (etat[cle] === "1" && d >= SEUIL) champ.value = alea(6, 20);
+      if (etat[cle] !== "1" && d < SEUIL) champ.value = alea(80, 250);
+    }
+  }
 }
 
-// Remet tous les parkings à "libre" (efface les anciens tests)
+// Message du capteur : la distance saisie donne l'état
+function envoyer(j) {
+  var i = document.getElementById("parking").value;
+  var d = Number(document.getElementById("d" + j).value);
+  var valeur = d < SEUIL ? "1" : "0";
+  client.publish(PREFIXE + "/" + i + "/" + j, valeur, { retain: true });
+}
+
 function toutLibre() {
   for (var i = 0; i < 3; i++) for (var j = 0; j < 6; j++) {
     client.publish(PREFIXE + "/" + i + "/" + j, "0", { retain: true });
     client.publish(PREFIXE + "/res/" + i + "/" + j, "0", { retain: true });
   }
 }
-dessiner();
+
+function noter(topic, valeur) {
+  var d = new Date();
+  var heure = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+  var j = document.getElementById("journal");
+  j.innerHTML = heure + "  " + topic + " = " + valeur + "<br>" + j.innerHTML;
+}
+
+construire();
 </script>
 </body>
 </html>
